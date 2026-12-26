@@ -4,7 +4,7 @@
 #
 # Usage:
 #   monitor_switch.sh daemon          # startup + hotplug listener
-#   monitor_switch.sh menu            # interactive Rofi profile menu
+#   monitor_switch.sh menu            # display settings and laptop brightness
 #   monitor_switch.sh status          # Waybar JSON
 #   monitor_switch.sh external-only
 #   monitor_switch.sh extend
@@ -18,6 +18,7 @@ readonly WALLPAPER="/home/jrp/arch-hyprland-setup/wallpaper2.jpg"
 readonly RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
 readonly STATE_FILE="$RUNTIME_DIR/hypr-monitor-profile"
 readonly LOCK_FILE="$RUNTIME_DIR/hypr-monitor-controller.lock"
+readonly PANEL="$(dirname -- "$0")/monitor_panel.py"
 
 monitor_data() {
     hyprctl monitors all -j 2>/dev/null
@@ -94,7 +95,6 @@ apply_profile() {
         notify-send "Monitor profile" "No external display is connected; using the laptop display."
     fi
 
-    printf '%s\n' "$profile" > "$STATE_FILE"
     code=""
 
     case "$profile" in
@@ -146,7 +146,14 @@ apply_profile() {
             ;;
     esac
 
-    apply_lua "$code" || return 1
+    # Hotplug handling reads this state as soon as the outputs change.
+    local previous
+    previous="$(current_profile)"
+    printf '%s\n' "$profile" > "$STATE_FILE"
+    if ! apply_lua "$code"; then
+        printf '%s\n' "$previous" > "$STATE_FILE"
+        return 1
+    fi
     apply_wallpaper
     refresh_waybar
     notify-send -t 1800 "Monitor profile" "$(profile_label "$profile")"
@@ -176,7 +183,7 @@ show_status() {
     profile="$(current_profile)"
     label="$(profile_label "$profile")"
     printf -v tooltip \
-        'Monitor profile: %s\nLeft click: choose profile\nRight click: external only' \
+        'Monitor profile: %s\nLeft click: brightness, layouts and display settings\nRight click: external only' \
         "$label"
 
     jq -cn \
@@ -187,6 +194,8 @@ show_status() {
 }
 
 show_menu() {
+    /usr/bin/python -B "$PANEL" && return 0
+    # Keep profiles accessible if the GTK panel cannot start.
     local selection profile
 
     selection="$(printf '%s\n' \
