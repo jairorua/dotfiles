@@ -54,11 +54,11 @@
         "on-click": "blueman-manager"
     },
     "custom/network": {
-        "exec": "/home/jrp/.config/waybar/scripts/network-status.sh",
+        "exec": "/usr/bin/python -B /home/jrp/.config/waybar/scripts/wifi_status.py",
         "return-type": "json",
-        "interval": 10,
+        "interval": 5,
         "format": "{}",
-        "on-click": "/home/jrp/.config/waybar/scripts/wifi-menu.sh",
+        "on-click": "/usr/bin/python -B /home/jrp/.config/waybar/scripts/wifi_panel.py",
         "on-click-right": "nm-connection-editor"
     },
     "custom/monitor": {
